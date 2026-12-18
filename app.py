@@ -56,6 +56,15 @@ def api(d, db):
     db.execute('INSERT OR IGNORE INTO users VALUES (?,0,NULL)',(key,))
     points, room = db.execute('SELECT points,room FROM users WHERE id=?',(key,)).fetchone()
     action = d.get('action')
+    if action=='daily':
+        db.execute('CREATE TABLE IF NOT EXISTS daily(id TEXT PRIMARY KEY,day INTEGER)')
+        day=int((time.time()+12600)//86400)
+        row=db.execute('SELECT day FROM daily WHERE id=?',(key,)).fetchone()
+        if row and row[0]>=day:
+            return dict(points=points,reward=0)
+        db.execute('INSERT OR REPLACE INTO daily VALUES (?,?)',(key,day))
+        db.execute('UPDATE users SET points=points+5000 WHERE id=? AND points>=0',(key,))
+        return dict(points=points+5000 if points>=0 else points,reward=5000)
     if action=='leave' and room:
         old=json.loads(db.execute('SELECT state FROM games WHERE id=?',(room,)).fetchone()[0])
         if 'win' not in old:

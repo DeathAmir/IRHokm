@@ -30,3 +30,15 @@ class GameTest(unittest.TestCase):
         self.assertRaises(ValueError,play,g,17)
         for c in [12,13,51]:play(g,c)
         self.assertEqual(g['turn'],2)
+
+    def test_daily(self):
+        db=sqlite3.connect(':memory:')
+        db.execute('CREATE TABLE users(id TEXT PRIMARY KEY,points INTEGER,room TEXT)')
+        for reward in (5000,0):
+            with db:
+                self.assertEqual(api(dict(key='b'*32,action='daily'),db),dict(points=5000,reward=reward))
+        with db:
+            db.execute('UPDATE users SET points=-1')
+            db.execute('UPDATE daily SET day=day-1')
+        with db:
+            self.assertEqual(api(dict(key='b'*32,action='daily'),db)['points'],-1)
